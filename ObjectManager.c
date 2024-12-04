@@ -9,8 +9,8 @@ struct NODES {
 
     Ref start;
     ulong size;
-    int id;
-    int refCount;
+    ulong id;
+    ulong refCount;
 
     Nodes* next;
 
@@ -20,19 +20,24 @@ static void make_node(Ref position, ulong size);
 static void addNode(Nodes* node);
 static void check_node(Nodes* node);
 static Nodes* find_node(Ref ref);
+static void compact();
 
 
 // global varaibles
 Nodes* head;
 Nodes* tail;
-uchar* buffer;
-ulong curr;
-int idCounter;
+uchar* buffer = NULL;
+uchar* b1 = NULL;
+uchar* b2 = NULL;
+ulong freeptr;
+ulong idCounter;
 
 void initPool() {
 
-    buffer = malloc(sizeof(uchar) * MEMORY_SIZE);
-    curr = 0;
+    b1 = malloc(sizeof(uchar) * MEMORY_SIZE);
+    b2 = malloc(sizeof(uchar) * MEMORY_SIZE);
+    buffer = b1;
+    freeptr = 0;
     idCounter = 1;
     head = NULL;
     tail = head;
@@ -43,11 +48,19 @@ Ref insertObject(ulong size) {
     assert(size >= 0);
     Ref address = NULL_REF;
 
-    if ((curr < MEMORY_SIZE) && (MEMORY_SIZE - curr > size)) {
+    if ((freeptr < MEMORY_SIZE) && (MEMORY_SIZE - freeptr > size)) {
         // Now we need to add this to our list
-        address = curr;
+        address = freeptr;
         make_node(address, size);
-        curr += size; // given them the space
+        freeptr += size; // given them the space
+
+    } // else either if need to defragment, it still out of space we cannot do anything
+    else {
+        compact();
+        if (freeptr < MEMORY_SIZE && MEMORY_SIZE - freeptr > size) {
+            address = freeptr;
+            make_node(address, size);
+        }
 
     }
 
@@ -82,6 +95,38 @@ static void addNode(Nodes* node) {
     }
 }
 
+static void compact() {
+
+    ulong counter = 0;
+    if (buffer == b1) {
+
+        Nodes* currNode = head;
+        while (currNode != NULL) {
+            for (ulong i = currNode->start; i < currNode->size + currNode->start; i++) {
+                b2[counter] = b1[i];
+                counter++;
+            }
+            currNode = currNode->next;
+        }
+        buffer = b2;
+    }
+    else if (buffer == b2) {
+
+        Nodes* currNode = head;
+        while (currNode != NULL) {
+            for (ulong i = currNode->start; i < currNode->size + currNode->start; i++) {
+                b2[counter] = b1[i];
+                counter++;
+            }
+            currNode = currNode->next;
+        }
+        buffer = b1;
+    }
+
+    freeptr = counter;
+
+}
+
 void addReference(Ref ref) {
     assert(ref >= 0 && ref < MEMORY_SIZE);
 
@@ -110,6 +155,9 @@ void dropReference(Ref ref) {
             if (curr->id == desiredNode->id) {
                 prev->next = curr->next;
 
+                if (curr->next == NULL) { // need to update the tail if removing the last element
+                    tail = prev;
+                }
                 free(curr); // need a seperate method?
                 removed = 1;
             }
@@ -142,6 +190,19 @@ static Nodes* find_node(Ref ref) {
 
 }
 
+void* retrieveObject(Ref ref) {
+
+    assert(ref >= 0 && ref < MEMORY_SIZE);
+    assert(buffer != NULL);
+
+    Nodes* desiredNode = find_node(ref);
+    void* objRef = NULL;
+    if (desiredNode != NULL) {
+        objRef = &buffer[ref];
+    }
+    return objRef;
+}
+
 
 void dumpPool() {
     Nodes* curr = head;
@@ -150,8 +211,8 @@ void dumpPool() {
     while (curr != NULL) {
 
         printf("--------------------------------\n");
-        printf("ID: %d\n", curr->id);
-        printf("Reference Count: %d\n", curr->refCount);
+        printf("ID: %lu\n", curr->id);
+        printf("Reference Count: %lu\n", curr->refCount);
         printf("Start Address: %lu\n", curr->start);
         printf("Size: %lu\n", curr->size);
 
@@ -161,7 +222,22 @@ void dumpPool() {
 
 }
 
+void destroyPool() {
 
+    // freeing the linked list
+    Nodes* currNode = head;
+    while (currNode != NULL) {
+
+        Nodes* prev = currNode;
+        currNode = currNode->next;
+        free(prev);
+    }
+
+    // freeing the buffer
+    free(b1);
+    free(b2);
+    buffer = NULL;
+}
 // Invaraints
 static void check_node(Nodes* node) {
 

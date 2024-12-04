@@ -9,33 +9,40 @@
 
 int main(int argc, char* argv[])
 {
-  // char* ptr;
-  // int i;
+  char* ptr;
+  int i;
   Ref id1, id2, id3;
   initPool();
 
+  // id1 = insertObject(1024 * 512);
+  // id2 = insertObject(20000);
+  // printf("id1 = %lu\n", id1);
+  // printf("id2 = %lu\n", id2);
+
+  // dropReference(id2);
+  // id3 = insertObject(24000);
+  // dumpPool();
+
   id1 = insertObject(100);
   printf("id1 = %lu\n", id1);
-  // ptr = (char*)retrieveObject(id1);
-  // for (i = 0; i < 100; i++)
-  //   ptr[i] = (char)(i%26 + 'A');
+  ptr = (char*)retrieveObject(id1);
+  for (i = 0; i < 100; i++)
+    ptr[i] = (char)(i % 26 + 'A');
 
   id2 = insertObject(4000);
   id3 = insertObject(20200);
-  dumpPool(); // my line
-  printf("\n\n\n");
-  dropReference(id2);
-  addReference(id3);
-  // id3 = insertObject(10);
+  dropReference(id3);
+  addReference(id2);
+  id3 = insertObject(10);
 
-  // ptr = (char*)retrieveObject(id1);
-  // for (i = 0; i < 100; i++)
-  //   fprintf(stdout,"%c",ptr[i]);
-  // fprintf(stdout,"\n");
+  ptr = (char*)retrieveObject(id1);
+  for (i = 0; i < 100; i++)
+    fprintf(stdout, "%c", ptr[i]);
+  fprintf(stdout, "\n");
 
   dumpPool();
-  // destroyPool();
-  // fprintf(stdout,"---\n");
+  destroyPool();
+  fprintf(stdout, "---\n");
   return 0;
 }
 
