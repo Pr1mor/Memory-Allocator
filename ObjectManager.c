@@ -16,11 +16,12 @@ struct NODES {
 
 };
 
-static void make_node(Ref position, ulong size);
+static void make_node(ulong size);
 static void addNode(Nodes* node);
 static void check_node(Nodes* node);
 static Nodes* find_node(Ref ref);
 static void compact();
+static void cleanBuffer(uchar* memBlock);
 
 
 // global varaibles
@@ -34,8 +35,8 @@ ulong idCounter;
 
 void initPool() {
 
-    b1 = malloc(sizeof(uchar) * MEMORY_SIZE);
-    b2 = malloc(sizeof(uchar) * MEMORY_SIZE);
+    b1 = (uchar*)malloc(sizeof(uchar) * MEMORY_SIZE);
+    b2 = (uchar*)malloc(sizeof(uchar) * MEMORY_SIZE);
     buffer = b1;
     freeptr = 0;
     idCounter = 1;
@@ -46,34 +47,40 @@ void initPool() {
 Ref insertObject(ulong size) {
 
     assert(size >= 0);
-    Ref address = NULL_REF;
+    Ref refId = NULL_REF;
 
-    if ((freeptr < MEMORY_SIZE) && (MEMORY_SIZE - freeptr > size)) {
+    if ((freeptr < MEMORY_SIZE) && (MEMORY_SIZE - freeptr >= size)) {
         // Now we need to add this to our list
-        address = freeptr;
-        make_node(address, size);
+        make_node(size);
         freeptr += size; // given them the space
+        refId = idCounter - 1;
 
     } // else either if need to defragment, it still out of space we cannot do anything
     else {
         compact();
-        if (freeptr < MEMORY_SIZE && MEMORY_SIZE - freeptr > size) {
-            address = freeptr;
-            make_node(address, size);
+
+        if (freeptr < MEMORY_SIZE && MEMORY_SIZE - freeptr >= size) {
+            make_node(size);
+            freeptr += size;
+            refId = idCounter - 1;
+        }
+        else {
+
+            printf("Unable to successfully complete memory allocation request.\n");
         }
 
     }
 
-    return address;
+    return refId;
 }
 
-static void make_node(Ref position, ulong size) {
+static void make_node(ulong size) {
 
-    Nodes* newNode = malloc(sizeof(Nodes));
+    Nodes* newNode = (Nodes*)malloc(sizeof(Nodes));
     newNode->id = idCounter++;
     newNode->refCount = 1;
     newNode->next = NULL;
-    newNode->start = position;
+    newNode->start = freeptr;
     newNode->size = size;
 
     addNode(newNode);
@@ -96,12 +103,17 @@ static void addNode(Nodes* node) {
 }
 
 static void compact() {
-
     ulong counter = 0;
+    ulong numObjects = 0;
+    ulong bytesInuse = 0;
+    ulong freed = 0;
     if (buffer == b1) {
 
         Nodes* currNode = head;
         while (currNode != NULL) {
+
+            numObjects++;
+            bytesInuse += currNode->size;
             for (ulong i = currNode->start; i < currNode->size + currNode->start; i++) {
                 b2[counter] = b1[i];
                 counter++;
@@ -109,22 +121,38 @@ static void compact() {
             currNode = currNode->next;
         }
         buffer = b2;
+        freed = freeptr - bytesInuse;
+        cleanBuffer(b1);
+
     }
     else if (buffer == b2) {
 
         Nodes* currNode = head;
         while (currNode != NULL) {
+            numObjects++;
+            bytesInuse += currNode->size;
             for (ulong i = currNode->start; i < currNode->size + currNode->start; i++) {
                 b2[counter] = b1[i];
                 counter++;
             }
+            freed = freeptr - bytesInuse;
             currNode = currNode->next;
         }
         buffer = b1;
+        cleanBuffer(b2);
     }
 
     freeptr = counter;
+    printf("Garbage Collector Statistics:\n");
+    printf("objects: %lu, bytes in use: %lu, freed: %lu\n", numObjects, bytesInuse, freed);
 
+}
+
+static void cleanBuffer(uchar* memBlock) {
+
+    for (ulong i = 0; i < MEMORY_SIZE; i++) {
+        memBlock[i] = '\0';
+    }
 }
 
 void addReference(Ref ref) {
@@ -142,31 +170,42 @@ void dropReference(Ref ref) {
     Nodes* desiredNode = find_node(ref);
     if (desiredNode != NULL) {
         desiredNode->refCount--;
-    }
 
-    // check if we need to remove it
-    if (desiredNode->refCount <= 0) {
-        Nodes* curr = head;
-        Nodes* prev = NULL;
-        int removed = 0;
+        if (desiredNode->refCount <= 0) {
+            Nodes* curr = head;
+            Nodes* prev = NULL;
+            int removed = 0;
 
-        while (curr != NULL && !removed) {
+            while (curr != NULL && !removed) {
 
-            if (curr->id == desiredNode->id) {
-                prev->next = curr->next;
+                if (curr->id == desiredNode->id) {
 
-                if (curr->next == NULL) { // need to update the tail if removing the last element
-                    tail = prev;
+
+                    if (prev == NULL) { // removing the first element
+                        head = curr->next;
+                        removed = 1;
+                    }
+
+                    if (curr->next == NULL) { // need to update the tail if removing the last element
+                        tail = prev;
+                    }
+
+                    if (!removed) {
+                        prev->next = curr->next;
+                    }
+                    free(curr); // need a seperate method?
+                    removed = 1;
                 }
-                free(curr); // need a seperate method?
-                removed = 1;
-            }
-            else {
-                prev = curr;
-                curr = curr->next;
+                else {
+                    prev = curr;
+                    curr = curr->next;
+                }
             }
         }
     }
+
+    // check if we need to remove it
+
 }
 
 static Nodes* find_node(Ref ref) {
@@ -178,7 +217,7 @@ static Nodes* find_node(Ref ref) {
 
     while (curr != NULL && !found) {
 
-        if (curr->start == ref) {
+        if (curr->id == ref) {
             found = 1;
         }
         else {
@@ -198,7 +237,7 @@ void* retrieveObject(Ref ref) {
     Nodes* desiredNode = find_node(ref);
     void* objRef = NULL;
     if (desiredNode != NULL) {
-        objRef = &buffer[ref];
+        objRef = &buffer[desiredNode->start];
     }
     return objRef;
 }
@@ -243,7 +282,7 @@ static void check_node(Nodes* node) {
 
     assert(node != NULL);
     assert(node->start >= 0 && node->start < MEMORY_SIZE);
-    assert(node->size >= 0 && node->size < MEMORY_SIZE);
+    assert(node->size >= 0 && node->size <= MEMORY_SIZE);
     assert(node->id > 0);
     assert(node->refCount > 0);
 

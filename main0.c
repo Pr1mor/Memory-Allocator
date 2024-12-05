@@ -14,14 +14,15 @@ int main(int argc, char* argv[])
   Ref id1, id2, id3;
   initPool();
 
-  // id1 = insertObject(1024 * 512);
-  // id2 = insertObject(20000);
-  // printf("id1 = %lu\n", id1);
-  // printf("id2 = %lu\n", id2);
-
-  // dropReference(id2);
-  // id3 = insertObject(24000);
+  // id1 = insertObject(1);
+  // id2 = insertObject((1024 * 512) - 1);
   // dumpPool();
+  // dropReference(id2);
+  // dumpPool();
+  // id3 = insertObject(1);
+  // dumpPool();
+  // id2 = insertObject((1024 * 512) - 1);
+  // dropReference(0);
 
   id1 = insertObject(100);
   printf("id1 = %lu\n", id1);
