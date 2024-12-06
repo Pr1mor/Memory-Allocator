@@ -114,8 +114,8 @@ static void compact() {
     }
     freed = freeptr - bytesInUse;
     freeptr = counter;
-    printf("\nGarbage Collector Statistics:\n");
-    printf("objects: %lu, bytes in use: %lu, freed: %lu\n\n", numObject, bytesInUse, freed);
+    fprintf(stdout, "\nGarbage Collector Statistics:\n");
+    fprintf(stdout, "objects: %lu, bytes in use: %lu, freed: %lu\n\n", numObject, bytesInUse, freed);
 
     uchar* temp = buffer;
     buffer = newBuffer;
@@ -211,17 +211,17 @@ void* retrieveObject(Ref ref) {
 
 void dumpPool() {
     Nodes* currNode = head;
-    printf("\n");
+    fprintf(stdout, "\n");
     while (currNode != NULL) {
-        printf("--------------------------------\n");
-        printf("ID: %lu\n", currNode->id);
-        printf("Reference Count: %lu\n", currNode->refCount);
-        printf("Start Address: %lu\n", currNode->startPos);
-        printf("Size: %lu\n", currNode->size);
+        fprintf(stdout, "--------------------------------\n");
+        fprintf(stdout, "ID: %lu\n", currNode->id);
+        fprintf(stdout, "Reference Count: %lu\n", currNode->refCount);
+        fprintf(stdout, "Start Address: %lu\n", currNode->startPos);
+        fprintf(stdout, "Size: %lu\n", currNode->size);
 
         currNode = currNode->next;
     }
-    printf("--------------------------------\n");
+    fprintf(stdout, "--------------------------------\n");
 
 }
 
