@@ -34,27 +34,33 @@ void initPool() {
     idCounter = 1;
     head = NULL;
     tail = NULL;
+
 }
 
 Ref insertObject(ulong size) {
 
     assert(size >= 0 && size <= MEMORY_SIZE);
+    assert(buffer != NULL);
     Ref refId = NULL_REF;
 
-    if (freeptr < MEMORY_SIZE && MEMORY_SIZE - freeptr >= size) {
-        refId = idCounter;
-        make_node(size);
-        freeptr += size;
-    }
-    else {
-        compact();
+    if (buffer != NULL && size >= 0 && size <= MEMORY_SIZE) {
+
+
         if (freeptr < MEMORY_SIZE && MEMORY_SIZE - freeptr >= size) {
             refId = idCounter;
             make_node(size);
             freeptr += size;
         }
         else {
-            printf("Unable to successfully complete memory allocation request.\n");
+            compact();
+            if (freeptr < MEMORY_SIZE && MEMORY_SIZE - freeptr >= size) {
+                refId = idCounter;
+                make_node(size);
+                freeptr += size;
+            }
+            else {
+                printf("Unable to successfully complete memory allocation request.\n");
+            }
         }
     }
 
@@ -134,7 +140,7 @@ void addReference(Ref ref) {
 
 static Nodes* find_node(Ref id) {
 
-    assert(id >= 0 && id <= MEMORY_SIZE);
+    // assert(id > 0 && id < idCounter);
 
     Nodes* currNode = head;
     int found = 0;
@@ -232,6 +238,11 @@ void destroyPool() {
         currNode = currNode->next;
     }
     free(buffer);
+    freeptr = 0;
+    idCounter = 0;
+    tail = NULL;
+    head = NULL;
+    buffer = NULL;
 }
 
 
