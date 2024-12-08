@@ -1,8 +1,21 @@
+/**
+* TestSuites.c
+*
+* COMP 2160 SECTION A01
+* INSTRUCTOR Saulo Quinteiro dos Santos
+* ASSIGNMENT Assignment #4, question #1
+* AUTHOR Pratham Patel, 7992029
+* 8 Decemeber 2024
+*
+* PURPOSE: To make a black-box testing that would test the Object Manager
+*/
+
 #include <stdio.h>
 #include <stdlib.h>
 #include "ObjectManager.h"
 
-int testPassed = 0;
+// Global Variables
+int testExecuted = 0;
 int testFailed = 0;
 
 // Harness Functions
@@ -30,13 +43,16 @@ int main() {
     printf("-----------------------------------------------------\n");
 
 
-    printf("\nThe number of tests executed: %d\n", testFailed + testPassed);
-    printf("Test Passed: %d\n", testPassed);
+    printf("\nThe number of tests executed: %d\n", testExecuted);
+    printf("Test Passed: %d\n", testExecuted - testFailed);
     printf("Test Failed: %d\n", testFailed);
     return EXIT_SUCCESS;
 }
 
 
+/*
+    This function tests the insertObject() function by testing it against general and edge cases and comparing the output with the expected one
+*/
 void testingInsertObject() {
 
     printf("-----------------------------------------------------\n");
@@ -53,6 +69,10 @@ void testingInsertObject() {
     destroyPool();
 
 }
+
+/*
+    This function tests the retrieveObject() function by testing it against general and edge cases and comparing the output with the expected one
+*/
 
 void testingRetrieveObject() {
 
@@ -77,6 +97,10 @@ void testingRetrieveObject() {
     destroyPool();
 
 }
+
+/*
+    This function tests the addReference() function by testing it against general and edge cases and comparing the output with the expected one
+*/
 
 void testingAddReference() {
 
@@ -103,6 +127,10 @@ void testingAddReference() {
 
     destroyPool();
 }
+
+/*
+    This function tests the dropReference() function by testing it against general and edge cases and comparing the output with the expected one
+*/
 
 void testingDropReference() {
 
@@ -132,7 +160,12 @@ void testingDropReference() {
     destroyPool();
 }
 
-
+/*
+    [This function test the initPool() function]
+    [It does not take any parameter]
+    [It does not return anything, it simply tests the function]
+    [It initializes an Object Manager and prints the empty pool to show that the initialization is proper]
+*/
 void testInitPool() {
 
     printf("-----------------------------------------------------\n");
@@ -140,8 +173,15 @@ void testInitPool() {
     printf("Initailizing a memory pool\n");
     initPool();
     dumpPool(); // printing the pool to ensure proper initialization
-    testPassed++;
+    testExecuted++;
 }
+
+/*
+    [This function test the destroyPool() function]
+    [It does not take any parameter]
+    [It does not return anything, it simply tests the function]
+    [It destroy an Object Manager and prints before and after destroying to show that the destuction was proper]
+*/
 
 void testDestroyPool() {
 
@@ -154,7 +194,7 @@ void testDestroyPool() {
     printf("Destroying a non-empty pool, an printing the contents after destroying\n");
     destroyPool();
     dumpPool(); // printing the pool after destroying, should not print anything
-    testPassed++;
+    testExecuted++;
 
     printf("\n##### Testing destroyPool() Edge Case \n\n");
     initPool();
@@ -162,8 +202,15 @@ void testDestroyPool() {
     printf("Destroying a empty pool, an printing the contents after destroying\n");
     destroyPool();
     dumpPool();
-    testPassed++;
+    testExecuted++;
 }
+
+/*
+    [This function test the insertObject() function]
+    [It takes a ulong and Ref as parameters]
+    [It does not return anything, it simply tests the function]
+    [It tries to insert the object, and checks the expectedId and depending on the results prints an appropriate message to the console]
+*/
 
 void testInsertObject(ulong size, Ref expectedId) {
 
@@ -177,7 +224,6 @@ void testInsertObject(ulong size, Ref expectedId) {
             printf("PASSED! Correctly provided an object with a size of %lu in the buffer\n\n", size);
         }
 
-        testPassed++;
     }
     else {
 
@@ -190,7 +236,15 @@ void testInsertObject(ulong size, Ref expectedId) {
 
         testFailed++;
     }
+    testExecuted++;
 }
+
+/*
+    [This function test the retrieveObject() function]
+    [It takes Ref and an int as parameters]
+    [It does not return anything, it simply tests the function]
+    [It tries to retrieve the object's address, and checks the expected outcome and depending on the result prints an appropriate message to the console]
+*/
 
 void testRetrieveObject(Ref givenId, int expeceted) {
 
@@ -200,7 +254,6 @@ void testRetrieveObject(Ref givenId, int expeceted) {
 
         if (addressptr != NULL) {
             printf("PASSED! Found the address to the given Ref ID: %lu\n\n", givenId);
-            testPassed++;
         }
         else {
             printf("FAILED! Expected an address to the given Ref ID: %lu, but recieved NULL\n\n", givenId);
@@ -214,10 +267,19 @@ void testRetrieveObject(Ref givenId, int expeceted) {
         }
         else {
             printf("PASSED! Expected NULL, got NULL\n\n");
-            testPassed++;
         }
     }
+    testExecuted++;
 }
+
+// For the addReference and dropReference there is no way for me to show if a test failed, so I just print the before and after list and also print what should have happened
+
+/*
+    [This function test the addReference() function]
+    [It takes a Ref as parameter]
+    [It does not return anything, it simply tests the function]
+    [It tries to increment the refCount of the object with the given ID, and prints the list before and after incrementing]
+*/
 
 void testAddReference(Ref ref) {
 
@@ -226,8 +288,15 @@ void testAddReference(Ref ref) {
 
     printf("List of objects in use after incrementing the reference\n");
     dumpPool();
-    testPassed++;
+    testExecuted++;
 }
+
+/*
+    [This function test the dropReference() function]
+    [It takes a Ref as parameter]
+    [It does not return anything, it simply tests the function]
+    [It tries to decrement the refCount of the object with the given ID, and prints the list before and after decrementing]
+*/
 
 void testDropReference(Ref ref) {
     printf("Decrementing the Ref with ID %lu\n", ref);
@@ -235,5 +304,5 @@ void testDropReference(Ref ref) {
 
     printf("List of objects in use after decrementing the reference\n");
     dumpPool();
-    testPassed++;
+    testExecuted++;
 }
